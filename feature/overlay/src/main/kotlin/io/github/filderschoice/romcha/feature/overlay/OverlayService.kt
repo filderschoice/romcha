@@ -65,6 +65,9 @@ class OverlayService :
     private val windowMode = mutableStateOf<WindowMode>(WindowMode.Normal)
     private val manualTimer = MutableStateFlow<PlaybackSnapshot?>(null)
     private var visible = true
+
+    /** 終了処理に入った後は通知を更新しない（取り下げられた通知を出し直さないため。BL-127） */
+    private var destroyed = false
     private val screenOn = MutableStateFlow(true)
     private lateinit var monitor: PlaybackMonitor
 
@@ -185,6 +188,10 @@ class OverlayService :
     }
 
     override fun onDestroy() {
+        // 終了処理で状態を空にすると、通知のタイトル監視（BL-033）が updateNotification を呼び、システムが取り下げた後の通知を
+        // 出し直して残してしまう（BL-127）。lifecycleScope は super.onDestroy の後も Handler 経由で遅れて止まるため、
+        // 順序の入れ替えでは防げない。終了済みの印で通知の更新を止める
+        destroyed = true
         window.hide()
         unregisterReceiver(screenReceiver)
         monitor.stop()
@@ -200,6 +207,7 @@ class OverlayService :
     }
 
     private fun updateNotification() {
+        if (destroyed) return
         getSystemService(
             NotificationManager::class.java,
         ).notify(NOTIFICATION_ID, notifications.build(visible, OverlayChannel.state.value.title, touchThrough.value))

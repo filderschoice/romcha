@@ -6,6 +6,34 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 13:10
+  summary: オーバーレイを終了しても常駐通知が残る不具合を直し、実機で BL-122・BL-126 を確認した
+  details:
+    変更内容: >-
+      OverlayService.onDestroy が状態を空にすると、通知のタイトル監視（BL-033）が updateNotification を呼び、システムが取り下げた後の
+      通知を出し直して残していた（flags が ONGOING_EVENT だけで、スワイプでも消せない）。終了処理に入った後は通知を更新しないよう、
+      destroyed の印を足した。固定表示（BL-121）のオン・オフに関係なく起きていた。docs/VERIFICATION.md は、確認済みの項目を削除し、
+      BL-122 の Android 13 以下の手順だけ残した。DESIGN・CHANGELOG・BACKLOG を更新した。
+    変更ファイル:
+      - feature/overlay/src/main/kotlin/io/github/filderschoice/romcha/feature/overlay/OverlayService.kt
+      - docs/VERIFICATION.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（Pixel 8 Pro・Android 17。adb と uiautomator）
+    検証結果: >-
+      成功 - 全ゲート成功。実機で、終了後の通知が 0 件になることを、固定表示オフ・アプリのボタン、固定表示オン・アプリのボタン、
+      固定表示オン・通知の「終了」で確認した（停止時に動画のタイトルが検出されている状態。修正前は 1 件残った）。固定表示オンのスワイプは
+      通知が入れ替わって残り、オフは消えることも確認した。設定のファイル書き出し・読み込み（BL-126）は、書き出し、初期化、読み込みで
+      保存値が一致し、表示設定の画面にも反映され、設定ファイルではないファイルと版 2 のファイルは設定を変えずに拒否された。
+      署名版 1.2.0 を残したままデバッグ版が入り、どちらも起動した。書き出し成功の Toast の文言は未確認
+    関連ID:
+      - BL-122
+      - BL-126
+      - BL-127
 - date: 2026-11-29 12:10
   summary: デバッグ版の applicationId に .debug を付けて署名版と併存できるようにした
   details:
