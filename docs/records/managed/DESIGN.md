@@ -21,9 +21,9 @@
 
 ## 対象システム概要
 
-- 対象: Android アプリ（applicationId `io.github.filderschoice.romcha`、ライセンス MIT）
+- 対象: Android アプリ（applicationId `io.github.filderschoice.romcha`。デバッグ版は末尾に `.debug` を付けて併存する。ライセンス MIT）
 - 前提環境: minSdk 34 / targetSdk 36 / compileSdk 36、JDK 17、Gradle 8.13、AGP 8.13.0、Kotlin 2.0.21
-- 動作確認端末: Pixel 8 Pro（実機確認は人手検証。手順と最新の結果は `docs/VERIFICATION.md`）。MediaSession の取得（Q-01。Premium 有り／無し）、
+- 動作確認端末: Pixel 8 Pro（実機確認は人手検証。手順は `docs/VERIFICATION.md`）。MediaSession の取得（Q-01。Premium 有り／無し）、
   リプレイ同期（N-02）、ライブ・プレミアの最新追従、M3・M4 と BL-034〜BL-052 の表示・操作、ライブ終了後のリプレイ切り替え（D6）、同名のライブ配信でも今の配信のチャットが出ること（BL-071）、
   「キャッシュを消す」の表示と再取得・誤特定からの回復（BL-073 の C1〜C5）、UI/UX 改善（BL-077〜BL-081。BL-082 の U1〜U9）は確認済み。動画切り替え直後に識別キー（タイトル・チャンネル）が
   混ざる状態は見られず（BL-072。MediaSession は切り替え時に一瞬 `metadata = null` で BUFFERING になり、次の取得で新しい値が揃う。
