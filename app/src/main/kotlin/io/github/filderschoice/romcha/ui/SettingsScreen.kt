@@ -17,9 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.filderschoice.romcha.R
-import io.github.filderschoice.romcha.backup.BackupSettings
 import io.github.filderschoice.romcha.crash.CrashReporting
 import io.github.filderschoice.romcha.language.AppLanguage
 import io.github.filderschoice.romcha.language.AppLanguageSettings
@@ -89,12 +89,15 @@ internal fun SettingsScreen(
             )
             LanguageAction()
             HorizontalDivider()
-            SettingsGroup(R.string.settings_group_privacy)
-            BackupSwitch()
-            CrashReportingSwitch()
-            HorizontalDivider()
+            // クラッシュ情報の送信は Firebase が有効なビルドだけにある。無いビルドでは見出しも出さない
+            if (CrashReporting.settings() != null) {
+                SettingsGroup(R.string.settings_group_privacy)
+                CrashReportingSwitch()
+                HorizontalDivider()
+            }
             SettingsGroup(R.string.settings_group_data)
             CacheAction(actions)
+            SettingsFileSection(actions)
             ResetAction(actions)
             HorizontalDivider()
             SettingsGroup(R.string.update_title)
@@ -170,14 +173,6 @@ internal fun SettingsSwitch(
     )
 }
 
-/** 設定のバックアップ（再インストール時の復元）のオン・オフ（BL-097）。 */
-@Composable
-private fun BackupSwitch() {
-    val settings = BackupSettings.shared(LocalContext.current)
-    val enabled by settings.enabled.collectAsState()
-    SettingsSwitch(Icons.Filled.Done, R.string.backup_switch, R.string.backup_hint, enabled, settings::setEnabled)
-}
-
 /** クラッシュ情報の送信のオン・オフ（BL-089）。Firebase が無効なビルドでは出さない。 */
 @Composable
 private fun CrashReportingSwitch() {
@@ -190,6 +185,23 @@ private fun CrashReportingSwitch() {
 @Composable
 private fun CacheAction(actions: HomeActions) {
     SettingsLink(Icons.Filled.Build, R.string.cache_clear, R.string.cache_hint, onClick = actions::clearResolutionCache)
+}
+
+/** 設定のファイルへの書き出しと読み込み（BL-124）。再インストールや端末の移行で設定を引き継ぐ。 */
+@Composable
+private fun SettingsFileSection(actions: SettingsFileActions) {
+    SettingsLink(
+        Icons.Filled.Share,
+        R.string.settings_export,
+        R.string.settings_export_hint,
+        onClick = actions::exportSettings,
+    )
+    SettingsLink(
+        Icons.Filled.Refresh,
+        R.string.settings_import,
+        R.string.settings_import_hint,
+        onClick = actions::importSettings,
+    )
 }
 
 /** 表示言語の選択（BL-104）。選ぶと OS が画面を作り直して、アプリとフローティングウィンドウの言語が切り替わる。 */

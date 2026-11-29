@@ -21,9 +21,9 @@
 
 ## 対象システム概要
 
-- 対象: Android アプリ（applicationId `io.github.filderschoice.romcha`、ライセンス MIT）
+- 対象: Android アプリ（applicationId `io.github.filderschoice.romcha`。デバッグ版は末尾に `.debug` を付けて併存する。ライセンス MIT）
 - 前提環境: minSdk 34 / targetSdk 36 / compileSdk 36、JDK 17、Gradle 8.13、AGP 8.13.0、Kotlin 2.0.21
-- 動作確認端末: Pixel 8 Pro（実機確認は人手検証。手順と最新の結果は `docs/VERIFICATION.md`）。MediaSession の取得（Q-01。Premium 有り／無し）、
+- 動作確認端末: Pixel 8 Pro（実機確認は人手検証。手順は `docs/VERIFICATION.md`）。MediaSession の取得（Q-01。Premium 有り／無し）、
   リプレイ同期（N-02）、ライブ・プレミアの最新追従、M3・M4 と BL-034〜BL-052 の表示・操作、ライブ終了後のリプレイ切り替え（D6）、同名のライブ配信でも今の配信のチャットが出ること（BL-071）、
   「キャッシュを消す」の表示と再取得・誤特定からの回復（BL-073 の C1〜C5）、UI/UX 改善（BL-077〜BL-081。BL-082 の U1〜U9）は確認済み。動画切り替え直後に識別キー（タイトル・チャンネル）が
   混ざる状態は見られず（BL-072。MediaSession は切り替え時に一瞬 `metadata = null` で BUFFERING になり、次の取得で新しい値が揃う。
@@ -249,7 +249,10 @@
   - 通知の固定表示（BL-121）: `DisplaySettings.pinNotification`（既定 false。保存キー `pinNotification`。表示設定の「フローティングウィンドウ」の
     スイッチ）。オンの間、`OverlayNotifications.build` が `deleteIntent`（`ACTION_REPOST`）を付け、Android 14 以降でスワイプされても
     `OverlayService` が `startForeground` で出し直す。通知は従来から `setOngoing(true)` で、13 以下はスワイプで消えない。設定の切り替え時は通知を作り直す。
-    「終了」の操作は常に使える。実機確認は BL-122。
+    「終了」の操作は常に使える。終了処理に入った後は通知を更新しない（`OverlayService.destroyed`。BL-127。終了時に状態を空にすると
+    通知のタイトル監視（BL-033）が、システムが取り下げた後の通知を出し直して残していた。`lifecycleScope` は `super.onDestroy` の後も
+    Handler 経由で遅れて止まるため、順序の入れ替えでは防げない）。実機（Pixel 8 Pro・Android 17）で、オンはスワイプで出し直され、
+    オフは消え、「終了」（アプリのボタン・通知）で通知もサービスも残らないことを確認済み（BL-122）。Android 13 以下の実機では確認しておらず、利用者から問い合わせがあった場合に対応する（2026-11-29 ユーザー判断）。
   - 常駐通知に「再開」は追加しない（判断）: 通知シェードを引き下ろす操作はウィンドウフォーカスを動かし、相手アプリが音声を取り直して
     再び止める恐れがある（実機の仮説）。フォーカスを動かさないウィンドウ内のボタンと自動再開で足りる。クイック設定タイルも同じ理由で採らない。
   - 実機確認（BL-120）: v1.2.0 の Release 版で、手動再開（前面アプリのフォーカスが動かない）・自動再開（2 秒後に再開、止まり続ける場合は
@@ -375,9 +378,12 @@
   免責表示（F-APP-04）。
 - 設定画面 `SettingsScreen` の構成（リスト形式。`ListItem` のアイコン・タイトル・短い説明、グループ見出し付き）:
   表示設定（`DISPLAY` へ遷移。行末の矢印で、その場で動作する項目と見分ける。BL-103）→
-  言語（ダイアログで日本語／English を選ぶ。BL-104）→「プライバシーとバックアップ」（設定のバックアップ、クラッシュ情報の送信＝Firebase 有効のビルドのみ）→
+  言語（ダイアログで日本語／English を選ぶ。BL-104）→「プライバシー」（クラッシュ情報の送信。Firebase が有効なビルドのみで、無いビルドでは見出しも出さない）→
   「データ」（動画特定のキャッシュを消す。押すと端末内の対応を消し、`OverlayEvent.ResolutionCacheCleared` を送って見ている動画の特定を
   やり直させる。設定を初期化する＝確認ダイアログ付き）→「アップデート」（F-APP-02）。戻るは HOME へ（`DISPLAY` からは `SETTINGS` へ）。
+  各項目の補足文は原則 1 行（長くても 2 行）にし、詳細や副作用は README へ任せる（BL-128。2026-11-29 に設定画面だけで 17 行あった説明を短くした）。
+  ただし同意や安全に関わる説明（クラッシュ情報の送信先と送らないもの、読み込みで現在の設定が置き換わること、自動再開が自分の一時停止も
+  再開すること）は残す。
 - 表示設定画面は「表示する項目」「チャットの絞り込み」「フローティングウィンドウ」「テーマ」のグループに分け、補足は項目の直下に短く添える。
 - 権限案内: `PermissionStatus` で「オーバーレイ → 通知へのアクセス → 通知の表示」の順に次の未許可を強調し、各行の「設定を開く」で
   それぞれの設定画面（通知へのアクセスは `ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` にコンポーネント名を付け、無ければ一覧画面）
@@ -499,23 +505,38 @@
 ## 非機能要件
 
 - PLAN.md 3章（N-01〜N-11）に従う。
-- バックアップ（BL-095。2026-10-08 ユーザー判断で、設定の復元のために変更）: `allowBackup=true` とし、`data_extraction_rules.xml` で
-  設定の SharedPreferences（`overlay`・`display`・`crash_reporting`）だけをクラウドバックアップ（Google の自動バックアップ）と
-  端末間移行の対象にして、再インストール時に復元する。`<include>` を書いたものだけが対象になるため、動画の特定結果のキャッシュ
-  （`filesDir`）など設定以外は含まれない。設定の保存先を増やした時は同ファイルへ追記する（`BackupRulesTest` が対象を固定している）。
-  復元した位置・大きさは表示時に画面内へ収めるため、画面の違う端末でも使える。
-  - 切り替え（BL-097）: 設定画面の「設定をバックアップする」スイッチ（`ui/SettingsScreen.kt`。既定オン）。規則は静的なため、
-    `RomchaBackupAgent`（`BackupAgentHelper`）が `onFullBackup` でスイッチを見て、オフなら書き出さない。スイッチの値
-    （`BackupSettings`。SharedPreferences `backup_control`）は復元で上書きされないよう規則に含めない。オフ後のバックアップは空になり、
-    クラウド上の古い設定も次回のバックアップで置き換わる場合がある。
+- バックアップ（2026-11-29 ユーザー判断で、BL-095 の自動バックアップを取りやめ、N-06 の元の方針へ戻した）: `allowBackup=false` とし、
+  `data_extraction_rules.xml` でクラウドバックアップ・端末間移行のすべての保存先（`root`・`file`・`database`・`sharedpref`）を対象外にする
+  （`BackupRulesTest` が固定している）。`backupAgent`・`fullBackupOnly` は持たない。取りやめた理由は、Google Play で配布しておらず
+  （GitHub Releases の APK を手で入れる配布）、実機（Pixel 8 Pro・Android 17）で、バックアップ自体は Google アカウントへ保存できるものの、
+  再インストール時の自動復元は Google が「Skipping app with no doc url or kv pairs」として見送り、復元されなかったため（`adb install` と
+  インストール元をパッケージインストーラーにした場合のどちらも。`bmgr restore` を adb から実行すると復元できるが、利用者の手段にならない）。
+  アプリ自身が復元を要求する `BackupManager.requestRestore` は API 28 で非推奨になり、実機でも `rc=-1` で何も復元されなかった
+  （`beginRestoreSession` は非公開 API）。再インストールや端末の乗り換えで設定を引き継ぐ手段は、設定画面の
+  「設定をファイルへ書き出す」「設定をファイルから読み込む」（BL-123・BL-124。`backup/SettingsFileCodec.kt`）。
   - 初期化（BL-097）: 設定画面の「設定を初期化する」（`ui/ResetSection.kt`。確認ダイアログ付き）。オーバーレイを止めてから
     `OverlaySettingsReset.resetAll` で `overlay` の保存値を消し、表示設定（NG ワード含む）を初期値へ戻す。
-    バックアップ・クラッシュ情報のスイッチとキャッシュは変えない。
+    クラッシュ情報のスイッチとキャッシュは変えない。
+  - ファイルへの書き出し・読み込み（BL-123・BL-124）: 設定画面の「データ」の「設定をファイルへ書き出す」「設定をファイルから読み込む」
+    （`ui/SettingsScreen.kt` の `SettingsFileSection`。操作は `SettingsFileActions`）。ファイルの選択は SAF の `CreateDocument` と
+    `OpenDocument` だけで、ストレージの権限を持たない。対象は SharedPreferences の `overlay` と `display` で、`crash_reporting`
+    （クラッシュ情報の送信の同意。ファイルを開くだけで切り替わらないようにする）・`backup_control`・`language`・キャッシュは含めない。
+    形式は `{"format":"romcha-settings","version":1,"prefs":{"<保存先>":{"<キー>":{"type":"bool|int|long|float|string","value":…}}}}`
+    （`backup/SettingsFileCodec.kt`。Android 非依存）。値に型を持たせるのは SharedPreferences が Int・Long・Float を区別するため。
+    読み込みは全体を検証してから適用し（形式・版・保存先の名前・キー（英数字と `_` `.` の 64 文字以内）・値の型・大きさ（100 万文字以内））、
+    1 つでも不正なら何も変えない（`RejectReason`）。ファイルに含まれる保存先は元の値を消して置き換え、含まれない保存先は変えない。
+    適用の前にオーバーレイを止め、適用後は `DisplaySettingsStore.reload` で表示設定の保存値を読み直す。保存先の読み書きは
+    `PrefsFiles` で抽象化し、`SettingsTransferTest` が差し替えて検証する。書き込みの成否が要るため `commit()` を使う（lint の
+    `UseKtx` は理由つきで抑制）。入出力は IO スレッドで行う（`backup/SettingsFileIo.kt`）。
 
 ## 実装制約
 
 - ビルド環境のメモリ: 開発機（8GB）に合わせ `org.gradle.jvmargs=-Xmx2g`、`workers.max=2`、
   Kotlin コンパイラは Gradle デーモン内で実行する（`kotlin.compiler.execution.strategy=in-process`）。
+- デバッグ版（BL-125）: `debug` ビルドタイプの `applicationIdSuffix = ".debug"`（`io.github.filderschoice.romcha.debug`）で署名版と併存させる。
+  アプリ名は `src/debug/res` で「Romcha (debug)」に上書きする（`values` と `values-en` の両方）。デバッグ版は `FIREBASE_ENABLED=false` とし
+  （クラッシュ情報を送らない）、google-services.json の client が署名版の applicationId のため `processDebugGoogleServices` を止める。
+  リリース版の applicationId・署名・配布物は変えない。名前空間（`namespace`）とコードのパッケージは変えない。
 - detekt の `ReturnCount` はガード節を数えず上限 3 とする（JSON 解析の `?: return null` が多いため）。
 - テスト名は日本語で振る舞いを書く。ktlint の関数命名規則はテストソースのみ無効化する（`.editorconfig`）。
 - 静的解析: ktlint（`ktlint_official`、`@Composable` 関数は命名規則の対象外）、detekt（既定設定＋`config/detekt/detekt.yml` の差分）、

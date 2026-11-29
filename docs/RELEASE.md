@@ -110,12 +110,18 @@ apksigner verify --print-certs app/build/dist/romcha-vX.Y.Z.apk
 
 ## 4. 実機で確認する
 
-デバッグ版とリリース版は署名が違うため、デバッグ版が入っている端末へはそのまま上書きできません。
-デバッグ版を削除してからインストールします（Romcha の設定と特定のキャッシュは消えます）。
+デバッグ版の applicationId は末尾に `.debug` が付く（`io.github.filderschoice.romcha.debug`。アプリ名は「Romcha (debug)」）ため、
+署名版と別のアプリとして併存し、署名版を消さずにデバッグ版を入れられます（BL-125）。署名版は従来どおり上書きで更新できます。
 
 ```sh
-adb uninstall io.github.filderschoice.romcha   # デバッグ版が入っている場合のみ
 adb install app/build/dist/romcha-vX.Y.Z.apk
+```
+
+BL-125 より前のデバッグ版（署名版と同じ applicationId で、デバッグ署名のもの）が端末に残っている場合だけは、署名が違うため
+上書きできません。そのデバッグ版を削除してからインストールします（Romcha の設定と特定のキャッシュは消えます）。
+
+```sh
+adb uninstall io.github.filderschoice.romcha   # BL-125 より前のデバッグ版が入っている場合のみ
 ```
 
 | 番号 | 確認 |

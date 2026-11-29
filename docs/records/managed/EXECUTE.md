@@ -6,6 +6,178 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 15:10
+  summary: 設定画面と表示設定画面の説明文を短くした
+  details:
+    変更内容: >-
+      設定画面だけで 5 項目に 17 行の説明が並んでいたため（ユーザー指摘）、各項目の補足文を原則 1 行（長くても 2 行）にした。
+      対象は設定画面（表示設定・言語・キャッシュ・設定の書き出しと読み込み・初期化・更新の確認・クラッシュ情報）と、表示設定画面の
+      補足文と長い見出し（時刻・ヘッダーのボタン）。日本語と英語の両方を直した。同意や安全に関わる説明は残した（クラッシュ情報は送信先と
+      送らないもの、読み込みは置き換えること、自動再開は自分の一時停止も再開すること）。UI から削った説明（時刻の意味、表示件数とメモリ、
+      初期化・読み込みでウィンドウが止まること）は README へ足した。DESIGN と CHANGELOG を更新した。
+    変更ファイル:
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - README.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（Pixel 8 Pro・Android 17。デバッグ版）の画面確認
+    検証結果: >-
+      成功 - 全ゲート成功。実機で、設定画面の補足文がすべて 1 行に収まり、表示設定画面も 2 行以内になったことを確認した
+      （英語の画面は文言の長さのみ確認し、実機では見ていない）
+    関連ID:
+      - BL-128
+- date: 2026-11-29 14:30
+  summary: Google アカウントの自動バックアップによる設定の復元を取りやめ、端末内にのみ保持する元の方針へ戻した
+  details:
+    変更内容: >-
+      実機（Pixel 8 Pro・Android 17。デバッグ版）で、Google 転送先へのバックアップは成功するが、再インストール時の自動復元は
+      Google が「Skipping app with no doc url or kv pairs」として見送ること（adb install とインストール元をパッケージインストーラーに
+      した場合のどちらも）、bmgr restore なら復元できること（adb が要る）、アプリ自身が復元を要求する BackupManager.requestRestore は
+      rc=-1 で何も復元されないことを確認した。Google Play で配布しておらず、利用者が自分で戻す手段にならないため、ユーザー判断で
+      自動バックアップを取りやめた。allowBackup を false に戻し、backupAgent・fullBackupOnly を外し、data_extraction_rules.xml を
+      全保存先の除外（BL-095 より前）へ戻した。RomchaBackupAgent・BackupSettings とそのテストを削除し、設定画面の「設定を
+      バックアップする」を除いた（クラッシュ情報のスイッチが無いビルドでは「プライバシー」の見出しも出さない）。BackupRulesTest は
+      全除外とエージェント無しを固定する内容に書き換えた。再インストールや端末の乗り換えでの引き継ぎは、設定のファイル書き出し・読み込みで
+      行う。README・site・DESIGN・CHANGELOG を更新し、BL-096 を終了した。
+    変更ファイル:
+      - app/src/main/AndroidManifest.xml
+      - app/src/main/res/xml/data_extraction_rules.xml
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/BackupSettings.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/RomchaBackupAgent.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsFileCodec.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/SettingsScreen.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/HomeActions.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/language/AppLanguage.kt
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - app/src/test/kotlin/io/github/filderschoice/romcha/BackupRulesTest.kt
+      - app/src/test/kotlin/io/github/filderschoice/romcha/backup/BackupSettingsTest.kt
+      - README.md
+      - site/index.html
+      - site/en/index.html
+      - CHANGELOG.md
+      - docs/VERIFICATION.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（adb と bmgr）
+    検証結果: >-
+      成功 - 全ゲート成功。実機（デバッグ版）で、ALLOW_BACKUP が外れたこと、設定画面から「設定をバックアップする」と空の「プライバシー」見出しが消え「データ」の項目（キャッシュ・ファイルの書き出しと読み込み・初期化）が残ることを確認した
+    関連ID:
+      - BL-096
+- date: 2026-11-29 13:10
+  summary: オーバーレイを終了しても常駐通知が残る不具合を直し、実機で BL-122・BL-126 を確認した
+  details:
+    変更内容: >-
+      OverlayService.onDestroy が状態を空にすると、通知のタイトル監視（BL-033）が updateNotification を呼び、システムが取り下げた後の
+      通知を出し直して残していた（flags が ONGOING_EVENT だけで、スワイプでも消せない）。終了処理に入った後は通知を更新しないよう、
+      destroyed の印を足した。固定表示（BL-121）のオン・オフに関係なく起きていた。docs/VERIFICATION.md は、確認済みの項目を削除し、
+      BL-122 の Android 13 以下の手順だけ残した。DESIGN・CHANGELOG・BACKLOG を更新した。
+    変更ファイル:
+      - feature/overlay/src/main/kotlin/io/github/filderschoice/romcha/feature/overlay/OverlayService.kt
+      - docs/VERIFICATION.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（Pixel 8 Pro・Android 17。adb と uiautomator）
+    検証結果: >-
+      成功 - 全ゲート成功。実機で、終了後の通知が 0 件になることを、固定表示オフ・アプリのボタン、固定表示オン・アプリのボタン、
+      固定表示オン・通知の「終了」で確認した（停止時に動画のタイトルが検出されている状態。修正前は 1 件残った）。固定表示オンのスワイプは
+      通知が入れ替わって残り、オフは消えることも確認した。設定のファイル書き出し・読み込み（BL-126）は、書き出し、初期化、読み込みで
+      保存値が一致し、表示設定の画面にも反映され、設定ファイルではないファイルと版 2 のファイルは設定を変えずに拒否された。
+      署名版 1.2.0 を残したままデバッグ版が入り、どちらも起動した。書き出し成功の Toast の文言は未確認
+    関連ID:
+      - BL-122
+      - BL-126
+      - BL-127
+- date: 2026-11-29 12:10
+  summary: デバッグ版の applicationId に .debug を付けて署名版と併存できるようにした
+  details:
+    変更内容: >-
+      debug ビルドタイプに applicationIdSuffix と FIREBASE_ENABLED=false を設定し、アプリ名を src/debug/res で
+      「Romcha (debug)」に上書きした。google-services.json（署名版の applicationId の client だけを持つ）と一致しないため、
+      デバッグ版の processDebugGoogleServices だけを止めた。リリース版は変えていない。docs/RELEASE.md の
+      「デバッグ版は署名が違うためアンインストールが必要」を、BL-125 より前のデバッグ版が残る場合だけに改め、docs/VERIFICATION.md へ
+      デバッグ版の読み替えと BL-126（BL-122 を含む）の手順 3.5 を追加した。DESIGN と CHANGELOG を更新した。
+    変更ファイル:
+      - app/build.gradle.kts
+      - app/src/debug/res/values/strings.xml
+      - app/src/debug/res/values-en/strings.xml
+      - docs/RELEASE.md
+      - docs/VERIFICATION.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat :app:assembleDebug :app:assembleRelease、ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest
+      :core:chat:test :core:sync:test、npx markdownlint-cli2、python scripts/validate-records.py
+    検証結果: >-
+      成功 - debug の applicationId は末尾 .debug（FIREBASE_ENABLED=false、アプリ名は日英とも Romcha (debug)）、
+      release は従来どおり（FIREBASE_ENABLED=true、アプリ名は Romcha）。実機での併存の確認は BL-126 の人手検証
+    関連ID:
+      - BL-125
+- date: 2026-11-29 11:40
+  summary: 設定画面へ「設定をファイルへ書き出す」「設定をファイルから読み込む」を追加した
+  details:
+    変更内容: >-
+      設定画面の「データ」へ 2 項目を追加した。ファイルの選択は SAF の CreateDocument と OpenDocument で行い、権限は持たない。
+      読み込みは、先に全体を検証し、通ったものだけオーバーレイを止めて適用し、表示設定の保存値を読み直す。拒否した時は設定を変えず、
+      理由（読めない・設定ファイルではない・対応しない版・内容が不正）と保存失敗を Toast で知らせる。文言は日本語と英語。
+      detekt の TooManyFunctions を避けるため、操作を SettingsFileActions へ分け、MainActivity は委譲で組み立てた。
+      README・DESIGN・CHANGELOG を更新した。
+    変更ファイル:
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsFileIo.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/MainActivity.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/HomeActions.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/SettingsScreen.kt
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - README.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py
+    検証結果: >-
+      成功 - 全ゲート成功（実機での操作は BL-126 の人手検証）
+    関連ID:
+      - BL-124
+- date: 2026-11-29 11:15
+  summary: 設定のファイル書き出し・読み込みの中核（検証つきの JSON コーデックと適用処理）を追加した
+  details:
+    変更内容: >-
+      overlay と display の SharedPreferences を、版番号と値の型つきの JSON へ書き出し、検証してから一括で読み込む
+      SettingsFileCodec（Android 非依存）と、保存先の読み書きを抽象化した SettingsTransfer・SharedPrefsFiles を追加した。
+      形式・版・保存先の名前・キー・値の型・大きさのいずれかが不正なら、何も適用せず拒否理由を返す。クラッシュ情報の送信の同意
+      （crash_reporting）は、ファイルを開くだけで切り替わらないよう対象外にした。DisplaySettingsStore に保存値を読み直す
+      reload を追加した。画面からの呼び出しは BL-124。
+    変更ファイル:
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsFileCodec.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsTransfer.kt
+      - app/src/test/kotlin/io/github/filderschoice/romcha/backup/SettingsTransferTest.kt
+      - feature/overlay/src/main/kotlin/io/github/filderschoice/romcha/feature/overlay/DisplaySettings.kt
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test
+    検証結果: >-
+      成功 - 全ゲート成功。SettingsTransferTest 11 件（往復の一致・型の保持・同意の除外・不正入力の拒否と無変更・保存失敗）が成功。
+      lint の UseKtx は commit() の成否が必要なため、理由を書いて抑制した
+    関連ID:
+      - BL-123
 - date: 2026-11-28 12:00
   summary: 常駐通知をスワイプで外せなくする「通知を固定表示する」設定を追加した
   details:

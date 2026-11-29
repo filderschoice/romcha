@@ -23,6 +23,11 @@ if (hasFirebaseConfig) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
 }
+// デバッグ版は applicationId が変わり、google-services.json の client（署名版の applicationId）と一致しないため、
+// デバッグ版の設定の生成だけを止める（一致しないと processDebugGoogleServices が失敗する）。リリース版は変えない
+if (hasFirebaseConfig) {
+    tasks.configureEach { if (name == "processDebugGoogleServices") enabled = false }
+}
 val hasReleaseSigning = !localProperties.getProperty("RELEASE_STORE_FILE").isNullOrBlank()
 
 android {
@@ -52,6 +57,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 署名版と併存できるよう applicationId を分ける（BL-125）。同じ applicationId だと署名が違うため上書きできず、
+            // 署名版を消す（設定も消える）しかなかった。クラッシュ情報はデバッグ版からは送らない
+            applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "FIREBASE_ENABLED", "false")
+        }
         release {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false

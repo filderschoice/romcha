@@ -111,6 +111,13 @@ object DisplaySettingsStore {
             )
     }
 
+    /** 保存値を読み直す。ファイルからの読み込み（BL-123）など、保存先を直接書き換えた後に呼ぶ。 */
+    @Synchronized
+    fun reload(context: Context) {
+        prefs = null
+        init(context)
+    }
+
     /** 設定を変えて保存する。 */
     fun update(transform: (DisplaySettings) -> DisplaySettings) {
         val next =

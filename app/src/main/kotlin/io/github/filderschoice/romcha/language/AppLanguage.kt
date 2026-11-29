@@ -22,7 +22,7 @@ enum class AppLanguage(
 
 /**
  * アプリの表示言語の読み書き。保存は OS のアプリ別言語（[LocaleManager]）に任せ、独自の保存値は持たない
- * （設定のバックアップ・初期化の対象外）。変更すると OS が画面を作り直す。
+ * （設定の初期化の対象外）。変更すると OS が画面を作り直す。
  */
 object AppLanguageSettings {
     private const val PREFS = "language"

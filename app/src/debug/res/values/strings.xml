@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- デバッグ版を署名版と見分けるための名前（BL-125）。署名版と併存して入るため、ランチャーで区別できるようにする。 -->
+<resources>
+    <string name="app_name">Romcha (debug)</string>
+</resources>
