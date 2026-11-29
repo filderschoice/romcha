@@ -6,10 +6,17 @@ rem iWindows PowerShell 5.1 ‚ÍƒXƒNƒŠƒvƒg“à‚Ì“ú–{Œê‚Ìˆµ‚¢‚Å–â‘è‚ª‹N‚«‚é‚±‚Æ‚ª‚ ‚
 rem —á: scripts\release-build.bat
 rem —á: scripts\release-build.bat -VersionName 1.0.1
 rem —á: scripts\release-build.bat -SkipChecks -AllowUnsigned
+rem Output is UTF-8 so Japanese text is not garbled in UTF-8 hosts (Claude Code, VS Code, Windows Terminal).
+rem Lines after chcp must stay ASCII (cmd re-reads this file under the new code page).
+for /f "tokens=2 delims=:" %%a in ('chcp') do set "OLDCP=%%a"
+set "OLDCP=%OLDCP: =%"
+chcp 65001 >nul
 where pwsh >nul 2>nul
 if %errorlevel%==0 (
     pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0release-build.ps1" %*
 ) else (
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0release-build.ps1" %*
 )
-exit /b %errorlevel%
+set "RC=%errorlevel%"
+if defined OLDCP chcp %OLDCP% >nul
+exit /b %RC%
