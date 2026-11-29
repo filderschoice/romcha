@@ -6,6 +6,25 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 17:00
+  summary: release-build.bat の日本語出力が UTF-8 のホストで文字化けするのを直した
+  details:
+    変更内容: >-
+      scripts/release-build.bat が、コンソールの文字コード（日本語 Windows では cp932）のまま日本語を出力するため、UTF-8 で読むホスト
+      （Claude Code のシェル・VS Code・Windows Terminal 等）で文字化けしていた。実行の間だけ chcp 65001（UTF-8）へ切り替え、
+      終了時に元の文字コードへ戻し、終了コードは保持するようにした。chcp より後の行は cmd が新しい文字コードでファイルを読み直すため
+      ASCII のみとした。ビルド・署名・出力の内容は変えていない。
+    変更ファイル:
+      - scripts/release-build.bat
+      - CHANGELOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      scripts/release-build.bat -VersionName abc（署名情報の確認の日本語出力が正しく表示され、不正な版で終了コード 1 になること）、
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py
+    検証結果: >-
+      成功 - 日本語出力が文字化けせず、終了コードも保たれることを確認した。全ゲート成功。Windows Terminal 等、cp932 のコンソールを
+      そのまま見る環境での表示は未確認
 - date: 2026-11-29 15:10
   summary: 設定画面と表示設定画面の説明文を短くした
   details:
