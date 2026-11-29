@@ -6,6 +6,29 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 11:15
+  summary: 設定のファイル書き出し・読み込みの中核（検証つきの JSON コーデックと適用処理）を追加した
+  details:
+    変更内容: >-
+      overlay と display の SharedPreferences を、版番号と値の型つきの JSON へ書き出し、検証してから一括で読み込む
+      SettingsFileCodec（Android 非依存）と、保存先の読み書きを抽象化した SettingsTransfer・SharedPrefsFiles を追加した。
+      形式・版・保存先の名前・キー・値の型・大きさのいずれかが不正なら、何も適用せず拒否理由を返す。クラッシュ情報の送信の同意
+      （crash_reporting）は、ファイルを開くだけで切り替わらないよう対象外にした。DisplaySettingsStore に保存値を読み直す
+      reload を追加した。画面からの呼び出しは BL-124。
+    変更ファイル:
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsFileCodec.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsTransfer.kt
+      - app/src/test/kotlin/io/github/filderschoice/romcha/backup/SettingsTransferTest.kt
+      - feature/overlay/src/main/kotlin/io/github/filderschoice/romcha/feature/overlay/DisplaySettings.kt
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test
+    検証結果: >-
+      成功 - 全ゲート成功。SettingsTransferTest 11 件（往復の一致・型の保持・同意の除外・不正入力の拒否と無変更・保存失敗）が成功。
+      lint の UseKtx は commit() の成否が必要なため、理由を書いて抑制した
+    関連ID:
+      - BL-123
 - date: 2026-11-28 12:00
   summary: 常駐通知をスワイプで外せなくする「通知を固定表示する」設定を追加した
   details:
