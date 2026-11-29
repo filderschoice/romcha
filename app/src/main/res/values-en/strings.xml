@@ -37,7 +37,7 @@
     <string name="more_menu">More options</string>
     <string name="display_title">Display settings</string>
     <string name="display_summary">Change the items shown in chat, filters, NG words, the floating window settings and the theme.</string>
-    <string name="settings_group_privacy">Privacy and backup</string>
+    <string name="settings_group_privacy">Privacy</string>
     <string name="settings_group_data">Data</string>
     <string name="display_items">Items to show</string>
     <string name="display_author_name">Author name</string>
@@ -69,10 +69,8 @@
     <string name="cache_clear">Clear the video cache</string>
     <string name="cache_cleared">Cleared the video identification cache. If the window is showing, the current video is identified again.</string>
     <string name="cache_hint">Use this when chat from a different video is shown. It clears the identified videos and identifies the current one again.</string>
-    <string name="backup_switch">Back up settings</string>
-    <string name="backup_hint">Saves window and display settings and NG words to your Google account\u2019s automatic backup and restores them on reinstall. Identified videos are not saved.</string>
     <string name="reset_button">Reset settings</string>
-    <string name="reset_hint">Resets window and display settings and NG words to their defaults and stops the floating window. The backup and crash report switches stay as they are.</string>
+    <string name="reset_hint">Resets window and display settings and NG words to their defaults and stops the floating window. The crash report switch stays as it is.</string>
     <string name="reset_confirm">Reset settings to their defaults? This cannot be undone.</string>
     <string name="reset_ok">Reset</string>
     <string name="reset_cancel">Cancel</string>

@@ -53,8 +53,8 @@ object SettingsFileCodec {
     const val VERSION = 1
 
     /**
-     * 対象の保存先。自動バックアップの対象（`data_extraction_rules.xml`）から、クラッシュ情報の送信の同意
-     * （`crash_reporting`）を除いたもの。同意はファイルを開くだけで切り替わらないよう、端末ごとに本人が選ぶ。
+     * 対象の保存先（ウィンドウの設定 `overlay` と表示設定 `display`）。クラッシュ情報の送信の同意（`crash_reporting`）は
+     * ファイルを開くだけで切り替わらないよう、端末ごとに本人が選ぶものとして含めない。
      */
     val TARGETS: List<String> = listOf("overlay", "display")
 

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -51,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.filderschoice.romcha.R
-import io.github.filderschoice.romcha.backup.BackupSettings
 import io.github.filderschoice.romcha.crash.CrashReporting
 import io.github.filderschoice.romcha.language.AppLanguage
 import io.github.filderschoice.romcha.language.AppLanguageSettings
@@ -91,10 +89,12 @@ internal fun SettingsScreen(
             )
             LanguageAction()
             HorizontalDivider()
-            SettingsGroup(R.string.settings_group_privacy)
-            BackupSwitch()
-            CrashReportingSwitch()
-            HorizontalDivider()
+            // クラッシュ情報の送信は Firebase が有効なビルドだけにある。無いビルドでは見出しも出さない
+            if (CrashReporting.settings() != null) {
+                SettingsGroup(R.string.settings_group_privacy)
+                CrashReportingSwitch()
+                HorizontalDivider()
+            }
             SettingsGroup(R.string.settings_group_data)
             CacheAction(actions)
             SettingsFileSection(actions)
@@ -171,14 +171,6 @@ internal fun SettingsSwitch(
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
     )
-}
-
-/** 設定のバックアップ（再インストール時の復元）のオン・オフ（BL-097）。 */
-@Composable
-private fun BackupSwitch() {
-    val settings = BackupSettings.shared(LocalContext.current)
-    val enabled by settings.enabled.collectAsState()
-    SettingsSwitch(Icons.Filled.Done, R.string.backup_switch, R.string.backup_hint, enabled, settings::setEnabled)
 }
 
 /** クラッシュ情報の送信のオン・オフ（BL-089）。Firebase が無効なビルドでは出さない。 */

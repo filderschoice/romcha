@@ -252,7 +252,7 @@
     「終了」の操作は常に使える。終了処理に入った後は通知を更新しない（`OverlayService.destroyed`。BL-127。終了時に状態を空にすると
     通知のタイトル監視（BL-033）が、システムが取り下げた後の通知を出し直して残していた。`lifecycleScope` は `super.onDestroy` の後も
     Handler 経由で遅れて止まるため、順序の入れ替えでは防げない）。実機（Pixel 8 Pro・Android 17）で、オンはスワイプで出し直され、
-    オフは消え、「終了」（アプリのボタン・通知）で通知もサービスも残らないことを確認済み（BL-122。13 以下は未確認）。
+    オフは消え、「終了」（アプリのボタン・通知）で通知もサービスも残らないことを確認済み（BL-122）。Android 13 以下の実機では確認しておらず、利用者から問い合わせがあった場合に対応する（2026-11-29 ユーザー判断）。
   - 常駐通知に「再開」は追加しない（判断）: 通知シェードを引き下ろす操作はウィンドウフォーカスを動かし、相手アプリが音声を取り直して
     再び止める恐れがある（実機の仮説）。フォーカスを動かさないウィンドウ内のボタンと自動再開で足りる。クイック設定タイルも同じ理由で採らない。
   - 実機確認（BL-120）: v1.2.0 の Release 版で、手動再開（前面アプリのフォーカスが動かない）・自動再開（2 秒後に再開、止まり続ける場合は
@@ -378,7 +378,7 @@
   免責表示（F-APP-04）。
 - 設定画面 `SettingsScreen` の構成（リスト形式。`ListItem` のアイコン・タイトル・短い説明、グループ見出し付き）:
   表示設定（`DISPLAY` へ遷移。行末の矢印で、その場で動作する項目と見分ける。BL-103）→
-  言語（ダイアログで日本語／English を選ぶ。BL-104）→「プライバシーとバックアップ」（設定のバックアップ、クラッシュ情報の送信＝Firebase 有効のビルドのみ）→
+  言語（ダイアログで日本語／English を選ぶ。BL-104）→「プライバシー」（クラッシュ情報の送信。Firebase が有効なビルドのみで、無いビルドでは見出しも出さない）→
   「データ」（動画特定のキャッシュを消す。押すと端末内の対応を消し、`OverlayEvent.ResolutionCacheCleared` を送って見ている動画の特定を
   やり直させる。設定を初期化する＝確認ダイアログ付き）→「アップデート」（F-APP-02）。戻るは HOME へ（`DISPLAY` からは `SETTINGS` へ）。
 - 表示設定画面は「表示する項目」「チャットの絞り込み」「フローティングウィンドウ」「テーマ」のグループに分け、補足は項目の直下に短く添える。
@@ -502,18 +502,18 @@
 ## 非機能要件
 
 - PLAN.md 3章（N-01〜N-11）に従う。
-- バックアップ（BL-095。2026-10-08 ユーザー判断で、設定の復元のために変更）: `allowBackup=true` とし、`data_extraction_rules.xml` で
-  設定の SharedPreferences（`overlay`・`display`・`crash_reporting`）だけをクラウドバックアップ（Google の自動バックアップ）と
-  端末間移行の対象にして、再インストール時に復元する。`<include>` を書いたものだけが対象になるため、動画の特定結果のキャッシュ
-  （`filesDir`）など設定以外は含まれない。設定の保存先を増やした時は同ファイルへ追記する（`BackupRulesTest` が対象を固定している）。
-  復元した位置・大きさは表示時に画面内へ収めるため、画面の違う端末でも使える。
-  - 切り替え（BL-097）: 設定画面の「設定をバックアップする」スイッチ（`ui/SettingsScreen.kt`。既定オン）。規則は静的なため、
-    `RomchaBackupAgent`（`BackupAgentHelper`）が `onFullBackup` でスイッチを見て、オフなら書き出さない。スイッチの値
-    （`BackupSettings`。SharedPreferences `backup_control`）は復元で上書きされないよう規則に含めない。オフ後のバックアップは空になり、
-    クラウド上の古い設定も次回のバックアップで置き換わる場合がある。
+- バックアップ（2026-11-29 ユーザー判断で、BL-095 の自動バックアップを取りやめ、N-06 の元の方針へ戻した）: `allowBackup=false` とし、
+  `data_extraction_rules.xml` でクラウドバックアップ・端末間移行のすべての保存先（`root`・`file`・`database`・`sharedpref`）を対象外にする
+  （`BackupRulesTest` が固定している）。`backupAgent`・`fullBackupOnly` は持たない。取りやめた理由は、Google Play で配布しておらず
+  （GitHub Releases の APK を手で入れる配布）、実機（Pixel 8 Pro・Android 17）で、バックアップ自体は Google アカウントへ保存できるものの、
+  再インストール時の自動復元は Google が「Skipping app with no doc url or kv pairs」として見送り、復元されなかったため（`adb install` と
+  インストール元をパッケージインストーラーにした場合のどちらも。`bmgr restore` を adb から実行すると復元できるが、利用者の手段にならない）。
+  アプリ自身が復元を要求する `BackupManager.requestRestore` は API 28 で非推奨になり、実機でも `rc=-1` で何も復元されなかった
+  （`beginRestoreSession` は非公開 API）。再インストールや端末の乗り換えで設定を引き継ぐ手段は、設定画面の
+  「設定をファイルへ書き出す」「設定をファイルから読み込む」（BL-123・BL-124。`backup/SettingsFileCodec.kt`）。
   - 初期化（BL-097）: 設定画面の「設定を初期化する」（`ui/ResetSection.kt`。確認ダイアログ付き）。オーバーレイを止めてから
     `OverlaySettingsReset.resetAll` で `overlay` の保存値を消し、表示設定（NG ワード含む）を初期値へ戻す。
-    バックアップ・クラッシュ情報のスイッチとキャッシュは変えない。
+    クラッシュ情報のスイッチとキャッシュは変えない。
   - ファイルへの書き出し・読み込み（BL-123・BL-124）: 設定画面の「データ」の「設定をファイルへ書き出す」「設定をファイルから読み込む」
     （`ui/SettingsScreen.kt` の `SettingsFileSection`。操作は `SettingsFileActions`）。ファイルの選択は SAF の `CreateDocument` と
     `OpenDocument` だけで、ストレージの権限を持たない。対象は SharedPreferences の `overlay` と `display` で、`crash_reporting`

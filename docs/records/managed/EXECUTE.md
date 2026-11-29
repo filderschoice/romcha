@@ -6,6 +6,47 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 14:30
+  summary: Google アカウントの自動バックアップによる設定の復元を取りやめ、端末内にのみ保持する元の方針へ戻した
+  details:
+    変更内容: >-
+      実機（Pixel 8 Pro・Android 17。デバッグ版）で、Google 転送先へのバックアップは成功するが、再インストール時の自動復元は
+      Google が「Skipping app with no doc url or kv pairs」として見送ること（adb install とインストール元をパッケージインストーラーに
+      した場合のどちらも）、bmgr restore なら復元できること（adb が要る）、アプリ自身が復元を要求する BackupManager.requestRestore は
+      rc=-1 で何も復元されないことを確認した。Google Play で配布しておらず、利用者が自分で戻す手段にならないため、ユーザー判断で
+      自動バックアップを取りやめた。allowBackup を false に戻し、backupAgent・fullBackupOnly を外し、data_extraction_rules.xml を
+      全保存先の除外（BL-095 より前）へ戻した。RomchaBackupAgent・BackupSettings とそのテストを削除し、設定画面の「設定を
+      バックアップする」を除いた（クラッシュ情報のスイッチが無いビルドでは「プライバシー」の見出しも出さない）。BackupRulesTest は
+      全除外とエージェント無しを固定する内容に書き換えた。再インストールや端末の乗り換えでの引き継ぎは、設定のファイル書き出し・読み込みで
+      行う。README・site・DESIGN・CHANGELOG を更新し、BL-096 を終了した。
+    変更ファイル:
+      - app/src/main/AndroidManifest.xml
+      - app/src/main/res/xml/data_extraction_rules.xml
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/BackupSettings.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/RomchaBackupAgent.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsFileCodec.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/SettingsScreen.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/HomeActions.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/language/AppLanguage.kt
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - app/src/test/kotlin/io/github/filderschoice/romcha/BackupRulesTest.kt
+      - app/src/test/kotlin/io/github/filderschoice/romcha/backup/BackupSettingsTest.kt
+      - README.md
+      - site/index.html
+      - site/en/index.html
+      - CHANGELOG.md
+      - docs/VERIFICATION.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（adb と bmgr）
+    検証結果: >-
+      成功 - 全ゲート成功。実機（デバッグ版）で、ALLOW_BACKUP が外れたこと、設定画面から「設定をバックアップする」と空の「プライバシー」見出しが消え「データ」の項目（キャッシュ・ファイルの書き出しと読み込み・初期化）が残ることを確認した
+    関連ID:
+      - BL-096
 - date: 2026-11-29 13:10
   summary: オーバーレイを終了しても常駐通知が残る不具合を直し、実機で BL-122・BL-126 を確認した
   details:
