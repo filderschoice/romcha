@@ -39,8 +39,8 @@ android {
         minSdk = 34
         targetSdk = 36
         // versionCode は MAJOR × 10000 + MINOR × 100 + PATCH（docs/RELEASE.md 2章）
-        versionCode = 10200
-        versionName = "1.2.0"
+        versionCode = 10300
+        versionName = "1.3.0"
         buildConfigField("boolean", "FIREBASE_ENABLED", hasFirebaseConfig.toString())
     }
 
