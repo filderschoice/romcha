@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -16,6 +17,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
+import io.github.filderschoice.romcha.backup.DecodeResult
+import io.github.filderschoice.romcha.backup.ImportResult
+import io.github.filderschoice.romcha.backup.SettingsFileCodec
+import io.github.filderschoice.romcha.backup.SettingsFileIo
+import io.github.filderschoice.romcha.backup.SettingsTransfer
+import io.github.filderschoice.romcha.backup.SharedPrefsFiles
 import io.github.filderschoice.romcha.core.media.MediaListenerService
 import io.github.filderschoice.romcha.core.media.PlaybackMonitor
 import io.github.filderschoice.romcha.feature.overlay.DisplaySettingsStore
@@ -26,10 +33,13 @@ import io.github.filderschoice.romcha.feature.overlay.OverlaySettingsReset
 import io.github.filderschoice.romcha.feature.overlay.session.PersistentResolutionCache
 import io.github.filderschoice.romcha.ui.HomeActions
 import io.github.filderschoice.romcha.ui.RomchaApp
+import io.github.filderschoice.romcha.ui.SettingsFileActions
 import io.github.filderschoice.romcha.ui.UpdateState
 import io.github.filderschoice.romcha.ui.UpdateUiModel
 import io.github.filderschoice.romcha.update.UpdateChecker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 起動画面。権限案内（F-APP-01）、URL 入力（F-VID-05）、共有の受信（F-VID-04）、免責表示（F-APP-04）、
@@ -44,6 +54,21 @@ class MainActivity : ComponentActivity() {
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshStatus() }
+
+    private val exportSettingsFile =
+        registerForActivityResult(ActivityResultContracts.CreateDocument(SettingsFileIo.MIME)) { uri ->
+            if (uri != null) {
+                lifecycleScope.launch {
+                    val done = SettingsFileIo.write(this@MainActivity, uri)
+                    toast(if (done) R.string.settings_export_done else R.string.settings_export_failed)
+                }
+            }
+        }
+
+    private val importSettingsFile =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) lifecycleScope.launch { toast(loadSettings(uri)) }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +113,27 @@ class MainActivity : ComponentActivity() {
             )
     }
 
+    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+    /**
+     * 選ばれたファイルの設定を読み込む（BL-124）。先に全体を検証し、通ったものだけオーバーレイを止めて適用する。
+     * 拒否した時は設定を何も変えない。利用者へ伝える文言を返す。
+     */
+    private suspend fun loadSettings(uri: Uri): Int {
+        val text = SettingsFileIo.read(this, uri) ?: return R.string.settings_import_unreadable
+        val rejected = SettingsFileCodec.decode(text) as? DecodeResult.Rejected
+        if (rejected != null) return SettingsFileIo.messageFor(rejected.reason)
+        actions.stopOverlay()
+        val result = withContext(Dispatchers.IO) { SettingsTransfer(SharedPrefsFiles(this@MainActivity)).import(text) }
+        // 保存に失敗しても一部は書き換わっているため、結果によらず保存値を読み直して表示と揃える
+        DisplaySettingsStore.reload(this)
+        return when (result) {
+            ImportResult.Applied -> R.string.settings_import_done
+            ImportResult.WriteFailed -> R.string.settings_import_write_failed
+            is ImportResult.Rejected -> SettingsFileIo.messageFor(result.reason)
+        }
+    }
+
     /** 公式アプリの「共有」から URL を受け取り、オーバーレイで開いて公式アプリへ戻る（F-VID-04）。 */
     private fun handleShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
@@ -121,8 +167,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val settingsFileActions =
+        object : SettingsFileActions {
+            override fun exportSettings() {
+                exportSettingsFile.launch(SettingsFileIo.DEFAULT_NAME)
+            }
+
+            override fun importSettings() {
+                importSettingsFile.launch(arrayOf("*/*"))
+            }
+        }
+
     private val actions =
-        object : HomeActions {
+        object : HomeActions, SettingsFileActions by settingsFileActions {
             override fun requestOverlay() =
                 openSettings(
                     Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()),

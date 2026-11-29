@@ -511,6 +511,17 @@
   - 初期化（BL-097）: 設定画面の「設定を初期化する」（`ui/ResetSection.kt`。確認ダイアログ付き）。オーバーレイを止めてから
     `OverlaySettingsReset.resetAll` で `overlay` の保存値を消し、表示設定（NG ワード含む）を初期値へ戻す。
     バックアップ・クラッシュ情報のスイッチとキャッシュは変えない。
+  - ファイルへの書き出し・読み込み（BL-123・BL-124）: 設定画面の「データ」の「設定をファイルへ書き出す」「設定をファイルから読み込む」
+    （`ui/SettingsScreen.kt` の `SettingsFileSection`。操作は `SettingsFileActions`）。ファイルの選択は SAF の `CreateDocument` と
+    `OpenDocument` だけで、ストレージの権限を持たない。対象は SharedPreferences の `overlay` と `display` で、`crash_reporting`
+    （クラッシュ情報の送信の同意。ファイルを開くだけで切り替わらないようにする）・`backup_control`・`language`・キャッシュは含めない。
+    形式は `{"format":"romcha-settings","version":1,"prefs":{"<保存先>":{"<キー>":{"type":"bool|int|long|float|string","value":…}}}}`
+    （`backup/SettingsFileCodec.kt`。Android 非依存）。値に型を持たせるのは SharedPreferences が Int・Long・Float を区別するため。
+    読み込みは全体を検証してから適用し（形式・版・保存先の名前・キー（英数字と `_` `.` の 64 文字以内）・値の型・大きさ（100 万文字以内））、
+    1 つでも不正なら何も変えない（`RejectReason`）。ファイルに含まれる保存先は元の値を消して置き換え、含まれない保存先は変えない。
+    適用の前にオーバーレイを止め、適用後は `DisplaySettingsStore.reload` で表示設定の保存値を読み直す。保存先の読み書きは
+    `PrefsFiles` で抽象化し、`SettingsTransferTest` が差し替えて検証する。書き込みの成否が要るため `commit()` を使う（lint の
+    `UseKtx` は理由つきで抑制）。入出力は IO スレッドで行う（`backup/SettingsFileIo.kt`）。
 
 ## 実装制約
 

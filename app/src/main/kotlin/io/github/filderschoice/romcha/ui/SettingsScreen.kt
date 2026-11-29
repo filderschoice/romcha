@@ -19,7 +19,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,6 +97,7 @@ internal fun SettingsScreen(
             HorizontalDivider()
             SettingsGroup(R.string.settings_group_data)
             CacheAction(actions)
+            SettingsFileSection(actions)
             ResetAction(actions)
             HorizontalDivider()
             SettingsGroup(R.string.update_title)
@@ -190,6 +193,23 @@ private fun CrashReportingSwitch() {
 @Composable
 private fun CacheAction(actions: HomeActions) {
     SettingsLink(Icons.Filled.Build, R.string.cache_clear, R.string.cache_hint, onClick = actions::clearResolutionCache)
+}
+
+/** 設定のファイルへの書き出しと読み込み（BL-124）。再インストールや端末の移行で設定を引き継ぐ。 */
+@Composable
+private fun SettingsFileSection(actions: SettingsFileActions) {
+    SettingsLink(
+        Icons.Filled.Share,
+        R.string.settings_export,
+        R.string.settings_export_hint,
+        onClick = actions::exportSettings,
+    )
+    SettingsLink(
+        Icons.Filled.Refresh,
+        R.string.settings_import,
+        R.string.settings_import_hint,
+        onClick = actions::importSettings,
+    )
 }
 
 /** 表示言語の選択（BL-104）。選ぶと OS が画面を作り直して、アプリとフローティングウィンドウの言語が切り替わる。 */

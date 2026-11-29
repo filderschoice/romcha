@@ -6,6 +6,34 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 11:40
+  summary: 設定画面へ「設定をファイルへ書き出す」「設定をファイルから読み込む」を追加した
+  details:
+    変更内容: >-
+      設定画面の「データ」へ 2 項目を追加した。ファイルの選択は SAF の CreateDocument と OpenDocument で行い、権限は持たない。
+      読み込みは、先に全体を検証し、通ったものだけオーバーレイを止めて適用し、表示設定の保存値を読み直す。拒否した時は設定を変えず、
+      理由（読めない・設定ファイルではない・対応しない版・内容が不正）と保存失敗を Toast で知らせる。文言は日本語と英語。
+      detekt の TooManyFunctions を避けるため、操作を SettingsFileActions へ分け、MainActivity は委譲で組み立てた。
+      README・DESIGN・CHANGELOG を更新した。
+    変更ファイル:
+      - app/src/main/kotlin/io/github/filderschoice/romcha/backup/SettingsFileIo.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/MainActivity.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/HomeActions.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/SettingsScreen.kt
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - README.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py
+    検証結果: >-
+      成功 - 全ゲート成功（実機での操作は BL-126 の人手検証）
+    関連ID:
+      - BL-124
 - date: 2026-11-29 11:15
   summary: 設定のファイル書き出し・読み込みの中核（検証つきの JSON コーデックと適用処理）を追加した
   details:

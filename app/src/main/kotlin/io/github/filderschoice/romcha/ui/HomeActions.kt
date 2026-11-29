@@ -1,7 +1,16 @@
 package io.github.filderschoice.romcha.ui
 
+/** 設定のファイルへの書き出しと読み込み（BL-124）。ファイルは利用者がファイル選択画面で選ぶ。 */
+interface SettingsFileActions {
+    /** 設定をファイルへ書き出す。保存先は利用者が選ぶ。 */
+    fun exportSettings()
+
+    /** 設定をファイルから読み込む。現在の設定は置き換わり、オーバーレイは止める。 */
+    fun importSettings()
+}
+
 /** アプリ画面の操作。 */
-interface HomeActions {
+interface HomeActions : SettingsFileActions {
     fun requestOverlay()
 
     fun requestNotificationAccess()
