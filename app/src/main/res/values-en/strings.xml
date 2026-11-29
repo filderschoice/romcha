@@ -16,6 +16,8 @@
     <string name="permission_granted">Granted</string>
     <string name="permission_not_granted">Not granted</string>
     <string name="permission_open_settings">Open settings</string>
+    <string name="permission_restricted_hint">If the switch cannot be turned on or says \"Restricted setting\", open the menu at the top right of the app info screen, choose \"Allow restricted settings\", then try again.</string>
+    <string name="permission_open_app_info">Open app info</string>
     <string name="overlay_start">Start floating window</string>
     <string name="overlay_stop">Stop floating window</string>
     <string name="overlay_permission_required">Please allow “Display over other apps”</string>
