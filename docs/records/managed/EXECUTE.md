@@ -6,6 +6,33 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 12:10
+  summary: デバッグ版の applicationId に .debug を付けて署名版と併存できるようにした
+  details:
+    変更内容: >-
+      debug ビルドタイプに applicationIdSuffix と FIREBASE_ENABLED=false を設定し、アプリ名を src/debug/res で
+      「Romcha (debug)」に上書きした。google-services.json（署名版の applicationId の client だけを持つ）と一致しないため、
+      デバッグ版の processDebugGoogleServices だけを止めた。リリース版は変えていない。docs/RELEASE.md の
+      「デバッグ版は署名が違うためアンインストールが必要」を、BL-125 より前のデバッグ版が残る場合だけに改め、docs/VERIFICATION.md へ
+      デバッグ版の読み替えと BL-126（BL-122 を含む）の手順 3.5 を追加した。DESIGN と CHANGELOG を更新した。
+    変更ファイル:
+      - app/build.gradle.kts
+      - app/src/debug/res/values/strings.xml
+      - app/src/debug/res/values-en/strings.xml
+      - docs/RELEASE.md
+      - docs/VERIFICATION.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat :app:assembleDebug :app:assembleRelease、ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest
+      :core:chat:test :core:sync:test、npx markdownlint-cli2、python scripts/validate-records.py
+    検証結果: >-
+      成功 - debug の applicationId は末尾 .debug（FIREBASE_ENABLED=false、アプリ名は日英とも Romcha (debug)）、
+      release は従来どおり（FIREBASE_ENABLED=true、アプリ名は Romcha）。実機での併存の確認は BL-126 の人手検証
+    関連ID:
+      - BL-125
 - date: 2026-11-29 11:40
   summary: 設定画面へ「設定をファイルへ書き出す」「設定をファイルから読み込む」を追加した
   details:

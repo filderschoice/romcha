@@ -527,6 +527,10 @@
 
 - ビルド環境のメモリ: 開発機（8GB）に合わせ `org.gradle.jvmargs=-Xmx2g`、`workers.max=2`、
   Kotlin コンパイラは Gradle デーモン内で実行する（`kotlin.compiler.execution.strategy=in-process`）。
+- デバッグ版（BL-125）: `debug` ビルドタイプの `applicationIdSuffix = ".debug"`（`io.github.filderschoice.romcha.debug`）で署名版と併存させる。
+  アプリ名は `src/debug/res` で「Romcha (debug)」に上書きする（`values` と `values-en` の両方）。デバッグ版は `FIREBASE_ENABLED=false` とし
+  （クラッシュ情報を送らない）、google-services.json の client が署名版の applicationId のため `processDebugGoogleServices` を止める。
+  リリース版の applicationId・署名・配布物は変えない。名前空間（`namespace`）とコードのパッケージは変えない。
 - detekt の `ReturnCount` はガード節を数えず上限 3 とする（JSON 解析の `?: return null` が多いため）。
 - テスト名は日本語で振る舞いを書く。ktlint の関数命名規則はテストソースのみ無効化する（`.editorconfig`）。
 - 静的解析: ktlint（`ktlint_official`、`@Composable` 関数は命名規則の対象外）、detekt（既定設定＋`config/detekt/detekt.yml` の差分）、
