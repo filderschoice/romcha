@@ -9,14 +9,20 @@ interface SettingsFileActions {
     fun importSettings()
 }
 
-/** アプリ画面の操作。 */
-interface HomeActions : SettingsFileActions {
+/** 権限の案内の操作（F-APP-01）。 */
+interface PermissionActions {
     fun requestOverlay()
 
     fun requestNotificationAccess()
 
     fun requestPostNotifications()
 
+    /** このアプリの情報画面を開く。APK を手動で入れた場合の「制限付き設定を許可」はここのメニューにある */
+    fun openAppInfo()
+}
+
+/** アプリ画面の操作。 */
+interface HomeActions : SettingsFileActions, PermissionActions {
     fun startOverlay()
 
     fun stopOverlay()

@@ -6,6 +6,32 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 18:00
+  summary: 権限の案内に、Android の「制限付き設定」への対処（アプリ情報を開くボタンと案内文）を追加した
+  details:
+    変更内容: >-
+      APK を手動で入れる（GitHub のリリースから入れる）と、Android 13 以降の「制限付き設定」で「通知へのアクセス」のスイッチが押せず、
+      利用者が権限を付けられない（実機で v1.2.0 を手動で入れた時に発生。ユーザー指摘）。通知へのアクセスが未許可の間、その行に案内文と
+      「アプリ情報を開く」ボタンを出すようにした。ボタンは ACTION_APPLICATION_DETAILS_SETTINGS（無ければ設定の最上位）を開く。
+      制限の有無を判定する公開 API が無いため、未許可の間は常に案内する。権限の操作は TooManyFunctions（detekt）を避けるため
+      PermissionActions へ分け、MainActivity の HomeActions は委譲で実装した。日本語と英語の文言を足し、README・DESIGN・CHANGELOG を更新した。
+    変更ファイル:
+      - app/src/main/kotlin/io/github/filderschoice/romcha/MainActivity.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/HomeActions.kt
+      - app/src/main/kotlin/io/github/filderschoice/romcha/ui/HomeScreen.kt
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - README.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（Pixel 8 Pro・Android 17）でデバッグ版の画面確認
+    検証結果: >-
+      成功 - 全ゲート成功。実機で、デバッグ版の通知へのアクセスを外した状態で案内文とボタンが表示され、ボタンでアプリ情報
+      （Romcha (debug)）が開くことを確認した（確認後に通知へのアクセスは元へ戻した）。英語の画面と、「制限付き設定を許可」で実際に
+      スイッチが押せるようになるところまでは、実機で確認していない
 - date: 2026-11-29 17:00
   summary: release-build.bat の日本語出力が UTF-8 のホストで文字化けするのを直した
   details:

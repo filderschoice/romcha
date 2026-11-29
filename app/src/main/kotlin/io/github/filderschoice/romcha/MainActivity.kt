@@ -32,6 +32,7 @@ import io.github.filderschoice.romcha.feature.overlay.OverlayService
 import io.github.filderschoice.romcha.feature.overlay.OverlaySettingsReset
 import io.github.filderschoice.romcha.feature.overlay.session.PersistentResolutionCache
 import io.github.filderschoice.romcha.ui.HomeActions
+import io.github.filderschoice.romcha.ui.PermissionActions
 import io.github.filderschoice.romcha.ui.RomchaApp
 import io.github.filderschoice.romcha.ui.SettingsFileActions
 import io.github.filderschoice.romcha.ui.UpdateState
@@ -178,8 +179,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-    private val actions =
-        object : HomeActions, SettingsFileActions by settingsFileActions {
+    private val permissionActions =
+        object : PermissionActions {
             override fun requestOverlay() =
                 openSettings(
                     Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()),
@@ -195,11 +196,20 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            override fun openAppInfo() =
+                openSettings(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()),
+                    Intent(Settings.ACTION_SETTINGS),
+                )
+
             override fun requestPostNotifications() =
                 notificationPermission.launch(
                     Manifest.permission.POST_NOTIFICATIONS,
                 )
+        }
 
+    private val actions =
+        object : HomeActions, SettingsFileActions by settingsFileActions, PermissionActions by permissionActions {
             override fun startOverlay() {
                 if (!OverlayService.start(this@MainActivity)) {
                     Toast.makeText(this@MainActivity, R.string.overlay_permission_required, Toast.LENGTH_LONG).show()

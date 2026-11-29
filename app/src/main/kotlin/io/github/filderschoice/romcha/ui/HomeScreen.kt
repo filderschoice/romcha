@@ -151,6 +151,7 @@ private fun Permissions(
                 step = step,
                 granted = status.isGranted(step),
                 highlighted = status.nextStep == step,
+                onOpenAppInfo = actions::openAppInfo,
                 onRequest =
                     when (step) {
                         PermissionStep.OVERLAY -> actions::requestOverlay
@@ -167,6 +168,7 @@ private fun PermissionRow(
     step: PermissionStep,
     granted: Boolean,
     highlighted: Boolean,
+    onOpenAppInfo: () -> Unit,
     onRequest: () -> Unit,
 ) {
     val (title, description) = permissionTexts(step)
@@ -181,6 +183,14 @@ private fun PermissionRow(
             Text(stringResource(description), style = MaterialTheme.typography.bodySmall)
             if (!granted) {
                 Button(onClick = onRequest) { Text(stringResource(R.string.permission_open_settings)) }
+                if (step == PermissionStep.NOTIFICATION_ACCESS) {
+                    // APK を手動で入れた場合、Android の「制限付き設定」でスイッチが押せないことがある
+                    Text(
+                        stringResource(R.string.permission_restricted_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(onClick = onOpenAppInfo) { Text(stringResource(R.string.permission_open_app_info)) }
+                }
             }
         }
     }
