@@ -6,6 +6,31 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-11-29 15:10
+  summary: 設定画面と表示設定画面の説明文を短くした
+  details:
+    変更内容: >-
+      設定画面だけで 5 項目に 17 行の説明が並んでいたため（ユーザー指摘）、各項目の補足文を原則 1 行（長くても 2 行）にした。
+      対象は設定画面（表示設定・言語・キャッシュ・設定の書き出しと読み込み・初期化・更新の確認・クラッシュ情報）と、表示設定画面の
+      補足文と長い見出し（時刻・ヘッダーのボタン）。日本語と英語の両方を直した。同意や安全に関わる説明は残した（クラッシュ情報は送信先と
+      送らないもの、読み込みは置き換えること、自動再開は自分の一時停止も再開すること）。UI から削った説明（時刻の意味、表示件数とメモリ、
+      初期化・読み込みでウィンドウが止まること）は README へ足した。DESIGN と CHANGELOG を更新した。
+    変更ファイル:
+      - app/src/main/res/values/strings.xml
+      - app/src/main/res/values-en/strings.xml
+      - README.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、実機（Pixel 8 Pro・Android 17。デバッグ版）の画面確認
+    検証結果: >-
+      成功 - 全ゲート成功。実機で、設定画面の補足文がすべて 1 行に収まり、表示設定画面も 2 行以内になったことを確認した
+      （英語の画面は文言の長さのみ確認し、実機では見ていない）
+    関連ID:
+      - BL-128
 - date: 2026-11-29 14:30
   summary: Google アカウントの自動バックアップによる設定の復元を取りやめ、端末内にのみ保持する元の方針へ戻した
   details:
