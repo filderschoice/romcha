@@ -23,3 +23,6 @@ Thumbs.db
 
 # Node（markdownlint-cli2 を npx で使う場合の生成物）
 node_modules/
+
+# エージェントの一時ファイル
+.tmp/

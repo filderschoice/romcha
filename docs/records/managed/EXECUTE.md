@@ -6,6 +6,35 @@
 <!-- COPILOT_RECORDS:BEGIN -->
 
 ```yaml
+- date: 2026-12-30 11:52
+  summary: リリース署名の情報を、リポジトリ外の暗号化ファイルへ移せるようにした
+  details:
+    変更内容: >-
+      scripts/register-signing-secrets.ps1 を追加した（local.properties か入力の値を DPAPI の暗号化ファイルへ保存）。
+      release-build.ps1 は暗号化ファイルがあればそれを読み、:app:releaseDist の実行中だけ ORG_GRADLE_PROJECT_RELEASE_* で渡して
+      finally で消す。app/build.gradle.kts は Gradle プロパティを優先し、local.properties も読む。release-build.bat のコメントを
+      英数字にした。.gitignore に .tmp/ を追加した。
+    変更ファイル:
+      - scripts/register-signing-secrets.ps1
+      - scripts/release-build.ps1
+      - scripts/release-build.bat
+      - app/build.gradle.kts
+      - .gitignore
+      - README.md
+      - docs/RELEASE.md
+      - CHANGELOG.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+    検証コマンド: >-
+      ./gradlew.bat ktlintCheck detekt lintDebug compileDebugKotlin testDebugUnitTest :core:chat:test :core:sync:test、
+      npx markdownlint-cli2、python scripts/validate-records.py、.tmp にコピーしたリポジトリでのダミーの鍵と値による登録と署名ビルド
+    検証結果: >-
+      成功 - 全ゲート成功。ダミーの値で登録（PowerShell 5.1 と 7）と署名ビルドを行い、APK がすべてダミーの証明書で署名されることを
+      確認した。ビルド出力・.gradle・ユーザーの .gradle にダミーのパスワードは検出されなかった。失敗時の環境変数の消去、
+      署名情報が無い場合の停止、-AllowUnsigned、local.properties からの読み込みも確認した。本物の鍵での確認は未実施（BL-131）
+    関連ID:
+      - BL-131
 - date: 2026-11-29 18:00
   summary: 権限の案内に、Android の「制限付き設定」への対処（アプリ情報を開くボタンと案内文）を追加した
   details:

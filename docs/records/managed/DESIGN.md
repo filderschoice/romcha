@@ -545,11 +545,15 @@
 - テスト名は日本語で振る舞いを書く。ktlint の関数命名規則はテストソースのみ無効化する（`.editorconfig`）。
 - 静的解析: ktlint（`ktlint_official`、`@Composable` 関数は命名規則の対象外）、detekt（既定設定＋`config/detekt/detekt.yml` の差分）、
   Android lint（`warningsAsErrors = true`。依存の新版警告のみ `lint.xml` で無効化）。
-- 署名鍵（`*.jks` / `*.keystore`）と署名情報を書く `local.properties` は `.gitignore` で除外する
+- 署名鍵（`*.jks` / `*.keystore`）と、移行前の署名情報を書く `local.properties` は `.gitignore` で除外する
   （旧方式の `keystore.properties` も誤コミット防止のため除外を残す）。
-- リリース署名（PLAN 6章）: `app/build.gradle.kts` がルートの `local.properties` の `RELEASE_STORE_FILE`（相対パスはルート基準）・
-  `RELEASE_STORE_PASSWORD`・`RELEASE_KEY_ALIAS`・`RELEASE_KEY_PASSWORD` を読み、`RELEASE_STORE_FILE` があれば release を署名する
-  （2026-09-27 ユーザー指示で `keystore.properties` から変更）。無ければ未署名でビルドする（鍵が無くても品質ゲート・ビルドが通るようにするため）。
+- リリース署名（PLAN 6章）: `app/build.gradle.kts` は `RELEASE_STORE_FILE`（相対パスはルート基準）・`RELEASE_STORE_PASSWORD`・
+  `RELEASE_KEY_ALIAS`・`RELEASE_KEY_PASSWORD` を、Gradle プロパティ優先、無ければルートの `local.properties`（移行が終わるまで）から
+  項目ごとに読み、`RELEASE_STORE_FILE` があれば release を署名する。無ければ未署名でビルドする（鍵が無くても品質ゲート・ビルドが
+  通るようにするため）。
+- 署名情報の保管: `scripts/register-signing-secrets.ps1` が `local.properties` の値（無い項目は入力）を SecureString にし、
+  `Export-Clixml` で `%USERPROFILE%\.secrets\android\romcha.xml` へ保存する（DPAPI。`-Force` 無しでは上書きしない。
+  鍵ストアは実在する絶対パスだけ受け付ける）。他の自作リポジトリと同じ方式。
   `:app:releaseDist` がリリース APK を `app/build/dist/romcha-vX.Y.Z.apk`（未署名なら `-unsigned` を付ける。公開事故の防止）へ置き、
   SHA-256 を `sha256sum` 形式の `.sha256` へ書き出す。アセット名の固定は GitHub 追従インストーラ（Obtainium 等）のため。
   R8（`isMinifyEnabled`）は無効のまま（有効化は動作確認の範囲が広がるため別途判断）。
@@ -557,7 +561,10 @@
   鍵の作成・署名ビルド・タグ・Releases 公開・ロールバックの手順は `docs/RELEASE.md`。鍵・署名ビルド・タグの push は人が実行し、
   Releases の公開はユーザーの明示指示があればエージェントが実行してよい（自律ループ内では実行しない。2026-10-04 ユーザー判断）。
 - リリースビルドのスクリプト（BL-063）: `scripts/release-build.bat` が `scripts/release-build.ps1`（UTF-8 BOM 付き・CRLF。
-  Windows PowerShell 5.1 でも日本語を読めるように）を pwsh 優先で呼ぶ。署名情報の事前確認（値は表示しない。ドライブ文字の `:` の
+  Windows PowerShell 5.1 でも日本語を読めるように）を pwsh 優先で呼ぶ（`.bat` のコメントは英数字、改行は CRLF）。
+  署名情報は暗号化ファイル（`-SecretsFile`）があればそれ、無ければ `local.properties`。暗号化ファイルの値は `:app:releaseDist` の
+  間だけ `ORG_GRADLE_PROJECT_RELEASE_*` で渡し（`--no-daemon`）、`finally` で消す。品質ゲートの実行には渡さない。
+  署名情報の事前確認（値は表示しない。ドライブ文字の `:` の
   エスケープは lint の判定に任せ、スクリプトでは確かめない）→ `-VersionName` 指定時の版の書き換え（失敗時は戻す）
   → 品質ゲートの Gradle 分（`:app:lintAnalyzeDebug --rerun` を含む。`local.properties` は lint の解析の入力に含まれず、ビルド
   キャッシュの古い結果が使われることがあるため）→ `:app:releaseDist` → `apksigner` の検証 → 次の手順の表示。版は

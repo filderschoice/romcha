@@ -2,6 +2,15 @@
 
 このリポジトリの主要な変更は本ファイルに記録します。
 
+## 2026-12-30
+
+- リリース署名の情報を、平文の `local.properties` からリポジトリの外の暗号化ファイル
+  （`%USERPROFILE%\.secrets\android\romcha.xml`。DPAPI）へ移せるようにした。`scripts/register-signing-secrets.ps1` で登録し、
+  `scripts/release-build.ps1` は `:app:releaseDist` の実行中だけ `ORG_GRADLE_PROJECT_RELEASE_*` で Gradle へ渡す（失敗時も消す）。
+  `app/build.gradle.kts` は Gradle プロパティを優先し、移行が終わるまで `local.properties` も読む。`release-build.bat` のコメントは
+  英数字にした。`.gitignore` に `.tmp/` を追加した。移行の手順は `docs/RELEASE.md` 1章。アプリの動作と版は変えていない。
+  本物の鍵での移行は、同日にユーザーが手順どおり実施し、すべて成功した（BL-131）
+
 ## 2026-11-29
 
 - 権限案内の「アプリ情報を開く」の動線を 1 か所にまとめる課題を BACKLOG へ起票した（BL-130）。v1.3.1 では「通知へのアクセス」の行だけにあるが、

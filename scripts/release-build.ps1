@@ -5,13 +5,15 @@
 .DESCRIPTION
     次の順に実行し、途中で失敗したらその時点で止める。手順の詳細は docs/RELEASE.md。
 
-      1. 事前確認: local.properties の署名情報（RELEASE_STORE_FILE・RELEASE_STORE_PASSWORD・
-         RELEASE_KEY_ALIAS・RELEASE_KEY_PASSWORD）とキーストアのファイルがあるか。値は表示しない。
+      1. 事前確認: 署名情報（RELEASE_STORE_FILE・RELEASE_STORE_PASSWORD・RELEASE_KEY_ALIAS・
+         RELEASE_KEY_PASSWORD）とキーストアのファイルがあるか。値は表示しない。署名情報は、
+         scripts/register-signing-secrets.ps1 で作る暗号化ファイルがあればそれを、無ければ local.properties を読む。
       2. 版の更新（-VersionName を指定した時だけ）: app/build.gradle.kts の versionName と versionCode
          （MAJOR × 10000 + MINOR × 100 + PATCH。docs/RELEASE.md 2章）を書き換える。
          ビルドに失敗した場合は元の内容へ戻す。成功した場合は変更をコミットする必要がある（スクリプトはコミットしない）。
       3. 品質ゲート（Gradle 分）: ktlintCheck detekt lintDebug compileDebugKotlin と単体テスト（-SkipChecks で省略）。
       4. :app:releaseDist で app/build/dist/ に romcha-vX.Y.Z.apk と .sha256 を出力する。
+         暗号化ファイルの署名情報は、この間だけ環境変数（ORG_GRADLE_PROJECT_RELEASE_*）で Gradle へ渡す。
       5. apksigner で署名を確かめ、証明書の SHA-256 を表示する（前回の版と同じ鍵かの確認用）。
       6. タグの作成・push と GitHub Releases への公開のコマンド例を表示する（実行はしない）。
 
@@ -26,6 +28,9 @@
 .PARAMETER AllowUnsigned
     署名情報が無くても止めずに、未署名の APK（romcha-vX.Y.Z-unsigned.apk）をビルドする（動作確認用。公開しないこと）。
 
+.PARAMETER SecretsFile
+    署名情報の暗号化ファイル。省略時は %USERPROFILE%\.secrets\android\romcha.xml。
+
 .EXAMPLE
     scripts\release-build.bat
     現在の版で、品質ゲートを通してから署名済み APK をビルドする。
@@ -37,7 +42,8 @@
 param(
     [string]$VersionName,
     [switch]$SkipChecks,
-    [switch]$AllowUnsigned
+    [switch]$AllowUnsigned,
+    [string]$SecretsFile = (Join-Path $env:USERPROFILE ".secrets\android\romcha.xml")
 )
 
 $ErrorActionPreference = "Stop"
@@ -64,6 +70,16 @@ function Read-Properties([string]$path) {
         if ($trimmed -match '^([^=:\s]+)\s*[=:]\s*(.*)$') {
             $result[$Matches[1]] = [regex]::Replace($Matches[2], '\\(.)', '$1')
         }
+    }
+    return $result
+}
+
+# 暗号化ファイル（DPAPI。登録した PC の同じユーザーだけが復号できる）を読む。壊れている・別の PC のものは例外になる
+function Read-SigningSecrets([string]$path) {
+    $result = @{}
+    $stored = Import-Clixml -LiteralPath $path
+    foreach ($key in $signingKeys) {
+        if ($stored[$key]) { $result[$key] = [System.Net.NetworkCredential]::new("", $stored[$key]).Password }
     }
     return $result
 }
@@ -105,8 +121,18 @@ function Invoke-Gradle([string[]]$arguments) {
 if (-not (Test-Path -LiteralPath $gradlew)) { throw "gradlew.bat が見つかりません: $gradlew" }
 
 # ---- 1. 事前確認 ----
-Write-Step "署名情報の確認（local.properties）"
-$properties = Read-Properties $localPropertiesFile
+$useSecretsFile = Test-Path -LiteralPath $SecretsFile -PathType Leaf
+$localSigning = Read-Properties $localPropertiesFile
+if ($useSecretsFile) {
+    Write-Step "署名情報の確認（暗号化ファイル: $SecretsFile）"
+    $properties = Read-SigningSecrets $SecretsFile
+    if (@($signingKeys | Where-Object { $localSigning.ContainsKey($_) }).Count -gt 0) {
+        Write-Warning "local.properties にも署名情報（RELEASE_*）が残っています。署名できることを確かめたら削除してください。"
+    }
+} else {
+    Write-Step "署名情報の確認（local.properties）"
+    $properties = $localSigning
+}
 $missing = @($signingKeys | Where-Object { [string]::IsNullOrWhiteSpace($properties[$_]) })
 $signed = $missing.Count -eq 0
 if ($signed) {
@@ -116,10 +142,13 @@ if ($signed) {
         throw "RELEASE_STORE_FILE のキーストアが見つかりません: $storeFile"
     }
     Write-Host "署名情報: あり（キーストア: $storeFile）"
+    if (-not $useSecretsFile) {
+        Write-Warning "local.properties の署名情報を使います。scripts/register-signing-secrets.ps1 で暗号化ファイルへ移してください。"
+    }
 } elseif ($AllowUnsigned) {
     Write-Warning "署名情報が不足しています（$($missing -join ', ')）。-AllowUnsigned のため未署名でビルドします（公開しないでください）。"
 } else {
-    throw "local.properties に署名情報がありません: $($missing -join ', ')。docs/RELEASE.md 1章を参照してください（未署名で試すなら -AllowUnsigned）。"
+    throw "署名情報がありません: $($missing -join ', ')。scripts/register-signing-secrets.ps1 で登録してください（docs/RELEASE.md 1章。未署名で試すなら -AllowUnsigned）。"
 }
 
 $gitStatus = git -C $repoRoot status --porcelain 2>$null
@@ -166,7 +195,22 @@ try {
 
     # ---- 4. リリース APK ----
     Write-Step "リリース APK のビルド（:app:releaseDist）"
-    Invoke-Gradle @(":app:releaseDist")
+    # 署名情報は暗号化ファイルから読んだ値を、この Gradle の実行中だけ環境変数で渡す（失敗しても必ず消す）。
+    # 値が常駐デーモンに残らないように --no-daemon にする。local.properties の場合は Gradle が自分で読む
+    $secretEnvNames = @()
+    try {
+        $releaseArgs = @(":app:releaseDist")
+        if ($useSecretsFile) {
+            foreach ($key in $signingKeys | Where-Object { $properties[$_] }) {
+                $secretEnvNames += "ORG_GRADLE_PROJECT_$key"
+                Set-Item -LiteralPath "Env:ORG_GRADLE_PROJECT_$key" -Value $properties[$key]
+            }
+            $releaseArgs += "--no-daemon"
+        }
+        Invoke-Gradle $releaseArgs
+    } finally {
+        foreach ($name in $secretEnvNames) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
+    }
     $succeeded = $true
 } finally {
     if (-not $succeeded -and $versionChanged) {
