@@ -29,22 +29,34 @@ keytool -genkeypair -v -keystore <リポジトリ外のパス>/romcha-release.jk
 - パスワードはパスワードマネージャー等へ保管し、チャット・Issue・コミットへ貼らないでください。
 - キーストアとパスワードは別の場所（暗号化した外部ストレージ等）へバックアップします。
 
-次に、リポジトリのルートの `local.properties`（`.gitignore` で除外済み。無ければ作る）へ署名情報を追記します。
+次に、署名情報をリポジトリの外の暗号化ファイル `%USERPROFILE%\.secrets\android\romcha.xml` へ登録します。
 
-```properties
-RELEASE_STORE_FILE=C\:/Users/<ユーザー名>/keys/romcha-release.jks
-RELEASE_STORE_PASSWORD=<キーストアのパスワード>
-RELEASE_KEY_ALIAS=romcha
-RELEASE_KEY_PASSWORD=<鍵のパスワード>
+```powershell
+pwsh -NoProfile -File scripts\register-signing-secrets.ps1
 ```
 
-- パスの区切りは `/` を使います（`\` は properties 形式ではエスケープ文字のため、使うなら `\\` と重ねる）。
-  ドライブ文字の `:` は `C\:` とエスケープします（`C:/` のように書くと Android lint の PropertyEscape がエラーにし、
-  品質ゲートの `lintDebug` が通りません。小文字の `c:/` は指摘されないことを確認していますが、エスケープしておけば確実です）。
-  相対パスはリポジトリのルートから解決します。
-- 作成後に `git status --short` で `local.properties` と `*.jks` が表示されない（追跡対象外）ことを確認します。
-- Android Studio が `sdk.dir` を書き換えることがあるため、追記した行が残っているかを署名ビルドの前に確かめます
-  （消えていると未署名の `-unsigned` になります）。
+- pwsh が無い場合は `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-signing-secrets.ps1` を使います。
+- `local.properties` に `RELEASE_*` があれば取り込み、無い項目は入力を求めます（入力は伏せ字になります）。値は画面に出ません。
+- `RELEASE_STORE_FILE` は、実在する鍵ストアの絶対パスにします（相対パスは登録できません）。
+- 暗号化は Windows の DPAPI で、**登録した PC の同じユーザーだけ**が復号できます。PC の再セットアップや移行では
+  復号できないため、パスワードの原本はパスワードマネージャーに残し、登録し直します。
+- 登録し直す（上書きする）場合は `-Force` を付けます。
+- 暗号化ファイルがあるのに読めない（壊れている・別の PC のもの）場合、スクリプトは `-AllowUnsigned` を付けても停止します。
+  登録し直すか、ファイルを退避してください。
+- DPAPI が守るのはファイルの持ち出しに対してです。同じユーザーで動くプログラムは復号できます。
+
+### 1.1 `local.properties` からの移行
+
+以前の方式（`local.properties` に平文で書く）を使っていた場合は、次の順に移します。
+
+1. 上のコマンドで登録する。
+2. `scripts\release-build.bat` でビルドし、「署名情報の確認（暗号化ファイル: …）」と表示され、証明書の SHA-256 が
+   前回の版と同じであることを確かめる。
+3. `local.properties` から `RELEASE_` で始まる 4 行を削除する（`sdk.dir` は残す）。
+4. もう一度 `scripts\release-build.bat` でビルドし、署名できることを確かめる。
+
+移行が終わるまで、`build.gradle.kts` とスクリプトは `local.properties` も読みます（暗号化ファイルがあればそちらが優先）。
+Gradle を直接実行する場合（3.2）は暗号化ファイルを読まないため、削除した後の署名ビルドはスクリプトで行います。
 
 ## 2. 版を決める
 
@@ -73,10 +85,10 @@ scripts\release-build.bat -VersionName 1.0.1
 
 | 順 | スクリプトが行うこと | 止まる条件 |
 | --- | --- | --- |
-| 1 | `local.properties` の署名情報 4 つとキーストアのファイルを確認する（値は表示しない） | 不足・ファイルが無い |
+| 1 | 署名情報 4 つ（暗号化ファイル。無ければ `local.properties`）とキーストアのファイルを確認する（値は表示しない） | 不足・ファイルが無い |
 | 2 | `-VersionName` の指定時だけ、`versionName` と `versionCode`（2章の式）を書き換える | 形式違い（`MAJOR.MINOR.PATCH`、MINOR・PATCH は 0〜99） |
 | 3 | 品質ゲートの Gradle 分（静的解析・型検査・単体テスト）を実行する | 失敗（版の書き換えは元に戻す） |
-| 4 | `:app:releaseDist` で APK と `.sha256` を出力する | 失敗（版の書き換えは元に戻す） |
+| 4 | `:app:releaseDist` で APK と `.sha256` を出力する（署名情報はこの間だけ環境変数で Gradle へ渡す） | 失敗（版の書き換えは元に戻す） |
 | 5 | `apksigner` で署名を確かめ、証明書の DN と SHA-256 を表示する | 検証の失敗 |
 | 6 | 実機への導入・タグ・公開のコマンド例を表示する（実行はしない） | － |
 
@@ -97,7 +109,8 @@ scripts\release-build.bat -VersionName 1.0.1
 ```
 
 `app/build/dist/` に `romcha-vX.Y.Z.apk` と `romcha-vX.Y.Z.apk.sha256` ができます。ファイル名に `-unsigned` が
-付いている場合は `local.properties` の `RELEASE_STORE_FILE` を読めていません（未署名の APK は公開しないでください）。
+付いている場合は署名情報を読めていません（未署名の APK は公開しないでください）。この手順は暗号化ファイルを読まないため、
+移行後の署名ビルドは 3.1 のスクリプトを使います。
 
 署名を確かめます（`apksigner` は Android SDK の `build-tools/<版>/` にあります）。
 

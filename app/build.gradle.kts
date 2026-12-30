@@ -8,14 +8,19 @@ plugins {
     alias(libs.plugins.aboutlibraries)
 }
 
-// リリース署名の情報（PLAN 6章）。鍵とパスワードはリポジトリに含めず、ルートの local.properties（.gitignore 済み）の
-// RELEASE_STORE_FILE・RELEASE_STORE_PASSWORD・RELEASE_KEY_ALIAS・RELEASE_KEY_PASSWORD から読む。
+// リリース署名の情報（PLAN 6章）。鍵とパスワードはリポジトリに含めない。RELEASE_STORE_FILE・RELEASE_STORE_PASSWORD・
+// RELEASE_KEY_ALIAS・RELEASE_KEY_PASSWORD を Gradle プロパティ（scripts/release-build.ps1 が暗号化ファイルから
+// ORG_GRADLE_PROJECT_* で渡す）から読み、無ければルートの local.properties（.gitignore 済み。移行が済むまで）から読む。
 // RELEASE_STORE_FILE が無ければ release は未署名のままビルドする（配布物名に -unsigned を付けて区別する）
 val localProperties =
     Properties().apply {
         val file = rootProject.file("local.properties")
         if (file.isFile) file.inputStream().use { load(it) }
     }
+
+fun signingValue(name: String): String? =
+    providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() } ?: localProperties.getProperty(name)
+
 // Crashlytics（BL-088）。google-services.json は公開リポジトリへ含めない（.gitignore 済み）ため、無いときは
 // プラグインを適用せず Crashlytics 無効でビルドする（クローンしただけでビルドできるようにする）
 val hasFirebaseConfig = file("google-services.json").isFile
@@ -28,7 +33,7 @@ if (hasFirebaseConfig) {
 if (hasFirebaseConfig) {
     tasks.configureEach { if (name == "processDebugGoogleServices") enabled = false }
 }
-val hasReleaseSigning = !localProperties.getProperty("RELEASE_STORE_FILE").isNullOrBlank()
+val hasReleaseSigning = !signingValue("RELEASE_STORE_FILE").isNullOrBlank()
 
 android {
     namespace = "io.github.filderschoice.romcha"
@@ -48,10 +53,10 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 // 相対パスはリポジトリのルートから解決する（絶対パスはそのまま）
-                storeFile = rootProject.file(localProperties.getProperty("RELEASE_STORE_FILE").trim())
-                storePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
-                keyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS")
-                keyPassword = localProperties.getProperty("RELEASE_KEY_PASSWORD")
+                storeFile = rootProject.file(signingValue("RELEASE_STORE_FILE")!!.trim())
+                storePassword = signingValue("RELEASE_STORE_PASSWORD")
+                keyAlias = signingValue("RELEASE_KEY_ALIAS")
+                keyPassword = signingValue("RELEASE_KEY_PASSWORD")
             }
         }
     }
